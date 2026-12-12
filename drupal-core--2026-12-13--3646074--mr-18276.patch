@@ -1,0 +1,95 @@
+diff --git a/core/lib/Drupal/Core/DrupalKernel.php b/core/lib/Drupal/Core/DrupalKernel.php
+index 4f67a44f6d19dc0777b58431eb7ec8a5e60f8e99..6c82a8f3b480ab0eca8fa42d2773307f1d53cfad 100644
+--- a/core/lib/Drupal/Core/DrupalKernel.php
++++ b/core/lib/Drupal/Core/DrupalKernel.php
+@@ -1441,11 +1441,6 @@ protected function attachSynthetic(ContainerInterface $container) {
+ 
+     // Set the class loader which was registered as a synthetic service.
+     $container->set('class_loader', $this->classLoader);
+-
+-    // Reset any existing container in order to avoid holding on to old object
+-    // references, otherwise memory usage grows exponentially with each rebuild.
+-    $this->container?->reset();
+-
+     return $container;
+   }
+ 
+diff --git a/core/lib/Drupal/Core/Installer/InstallerKernel.php b/core/lib/Drupal/Core/Installer/InstallerKernel.php
+index 8fab54a8858cc9155e56f4f1c700cdee7b4c1138..be1dc2130eab27828adb33cf2b9b4097e5482b61 100644
+--- a/core/lib/Drupal/Core/Installer/InstallerKernel.php
++++ b/core/lib/Drupal/Core/Installer/InstallerKernel.php
+@@ -6,6 +6,7 @@
+ use Drupal\Core\Extension\Extension;
+ use Drupal\Core\Extension\ExtensionDiscovery;
+ use Drupal\Core\Extension\InfoParser;
++use Symfony\Component\DependencyInjection\ContainerInterface;
+ 
+ /**
+  * Extend DrupalKernel to handle force some kernel behaviors.
+@@ -114,6 +115,19 @@ public static function installationAttempted() {
+     return isset($GLOBALS['install_state']) && empty($GLOBALS['install_state']['installation_finished']);
+   }
+ 
++  /**
++   * {@inheritdoc}
++   */
++  protected function attachSynthetic(ContainerInterface $container): void {
++    parent::attachSynthetic($container);
++
++    // Reset any existing container in order to avoid holding on to old object
++    // references, otherwise memory usage grows exponentially with each rebuild
++    // when multiple modules are being installed.
++    // @todo Move this to the parent class after https://www.drupal.org/i/2066993
++    $this->container?->reset();
++  }
++
+   /**
+    * {@inheritdoc}
+    */
+diff --git a/core/tests/Drupal/KernelTests/Core/DrupalKernel/DrupalKernelTest.php b/core/tests/Drupal/KernelTests/Core/DrupalKernel/DrupalKernelTest.php
+index f25fa3a6ae15055782eeee2a8f27ed65dbcfb7f4..7b8b20116c4ef2e6ff708b1fc1d6fc1cd0da408e 100644
+--- a/core/tests/Drupal/KernelTests/Core/DrupalKernel/DrupalKernelTest.php
++++ b/core/tests/Drupal/KernelTests/Core/DrupalKernel/DrupalKernelTest.php
+@@ -5,6 +5,7 @@
+ namespace Drupal\KernelTests\Core\DrupalKernel;
+ 
+ use Composer\Autoload\ClassLoader;
++use Drupal\Component\DependencyInjection\ReverseContainer;
+ use Drupal\Core\Config\ConfigInstallerInterface;
+ use Drupal\Core\DrupalKernel;
+ use Drupal\Core\DrupalKernelInterface;
+@@ -372,6 +373,34 @@ public function testResetContainer(bool $config_installer_syncing): void {
+     $this->assertSame($stream_wrappers, array_keys($container->get('stream_wrapper_manager')->getWrappers()));
+   }
+ 
++  /**
++   * Tests that services from a replaced container keep their service IDs.
++   *
++   * Code can still hold the previous container after a rebuild, for example
++   * during a module install. Services it gets from that container must be
++   * known to the reverse container, so DependencySerializationTrait can
++   * serialize them as service IDs.
++   */
++  public function testReplacedContainerServicesKeepServiceIds(): void {
++    $modules_enabled = [
++      'system' => 'system',
++      'user' => 'user',
++    ];
++
++    $request = Request::createFromGlobals();
++    $kernel = $this->getTestKernel($request, $modules_enabled);
++    $old_container = $kernel->getContainer();
++    // Keep the instance referenced, as the code that holds it would.
++    $renderer = $old_container->get('renderer');
++
++    $kernel->rebuildContainer();
++    $this->assertNotSame($old_container, $kernel->getContainer());
++
++    $reverse_container = $kernel->getContainer()->get(ReverseContainer::class);
++    $this->assertSame('renderer', $reverse_container->getId($renderer));
++    $this->assertSame('renderer', $reverse_container->getId($old_container->get('renderer')));
++  }
++
+   /**
+    * Tests system locale.
+    */
