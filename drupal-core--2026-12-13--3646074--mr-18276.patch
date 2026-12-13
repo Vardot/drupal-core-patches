@@ -1,0 +1,50 @@
+diff --git a/core/lib/Drupal/Core/DrupalKernel.php b/core/lib/Drupal/Core/DrupalKernel.php
+index 4f67a44f6d19dc0777b58431eb7ec8a5e60f8e99..6c82a8f3b480ab0eca8fa42d2773307f1d53cfad 100644
+--- a/core/lib/Drupal/Core/DrupalKernel.php
++++ b/core/lib/Drupal/Core/DrupalKernel.php
+@@ -1441,11 +1441,6 @@ protected function attachSynthetic(ContainerInterface $container) {
+ 
+     // Set the class loader which was registered as a synthetic service.
+     $container->set('class_loader', $this->classLoader);
+-
+-    // Reset any existing container in order to avoid holding on to old object
+-    // references, otherwise memory usage grows exponentially with each rebuild.
+-    $this->container?->reset();
+-
+     return $container;
+   }
+ 
+diff --git a/core/lib/Drupal/Core/Installer/InstallerKernel.php b/core/lib/Drupal/Core/Installer/InstallerKernel.php
+index 8fab54a8858cc9155e56f4f1c700cdee7b4c1138..f785c6a4dad5b581b9f6c488ddd2ea8dae66ef34 100644
+--- a/core/lib/Drupal/Core/Installer/InstallerKernel.php
++++ b/core/lib/Drupal/Core/Installer/InstallerKernel.php
+@@ -6,6 +6,7 @@
+ use Drupal\Core\Extension\Extension;
+ use Drupal\Core\Extension\ExtensionDiscovery;
+ use Drupal\Core\Extension\InfoParser;
++use Symfony\Component\DependencyInjection\ContainerInterface;
+ 
+ /**
+  * Extend DrupalKernel to handle force some kernel behaviors.
+@@ -114,6 +115,21 @@ public static function installationAttempted() {
+     return isset($GLOBALS['install_state']) && empty($GLOBALS['install_state']['installation_finished']);
+   }
+ 
++  /**
++   * {@inheritdoc}
++   */
++  protected function attachSynthetic(ContainerInterface $container): ContainerInterface {
++    $container = parent::attachSynthetic($container);
++
++    // Reset any existing container in order to avoid holding on to old object
++    // references, otherwise memory usage grows exponentially with each rebuild
++    // when multiple modules are being installed.
++    // @todo Move this to the parent class after https://www.drupal.org/i/2066993
++    $this->container?->reset();
++
++    return $container;
++  }
++
+   /**
+    * {@inheritdoc}
+    */
