@@ -27,7 +27,9 @@
       "dev-12.0.x": "12.0.x-dev"
     },
     "patches": {
-      "drupal/core": {}
+      "drupal/core": {
+        "Issue #3646074: [regression] Enabling a module can fail with \"The database connection is not serializable\" since the old container is reset on rebuild": "https://raw.githubusercontent.com/Vardot/drupal-core-patches/refs/heads/patches/drupal-core--2026-12-13--3646074--mr-18276.patch"
+      }
     }
   }
 }
