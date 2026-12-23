@@ -1,0 +1,36 @@
+diff --git a/core/core.libraries.yml b/core/core.libraries.yml
+index 401fbd5..d6b7ebe 100644
+--- a/core/core.libraries.yml
++++ b/core/core.libraries.yml
+@@ -14,10 +14,16 @@ ckeditor5:
+     # translations, enabled plugins, and the rest of the JavaScript needed on
+     # the page.
+     assets/vendor/ckeditor5/ckeditor5.umd.js: { preprocess: false, minified: true }
++    # Backward-compatibility shim so contributed modules built with
++    # DllReferencePlugin continue to work without being rebuilt. It is part of
++    # this library so that it is loaded before every plugin that depends on it.
++    # @deprecated in drupal:12.0.0 and is removed from drupal:13.0.0.
++    modules/ckeditor5/js/ckeditor5-dll-shim.js: {}
+   css:
+     component:
+       assets/vendor/ckeditor5/ckeditor5.css: { preprocess: false, minified: true }
+   dependencies:
++    - core/drupal
+     - core/ckeditor5.translations
+ 
+ ckeditor5.editorClassic:
+diff --git a/core/modules/ckeditor5/ckeditor5.libraries.yml b/core/modules/ckeditor5/ckeditor5.libraries.yml
+index 0b699e7..5271774 100644
+--- a/core/modules/ckeditor5/ckeditor5.libraries.yml
++++ b/core/modules/ckeditor5/ckeditor5.libraries.yml
+@@ -24,10 +24,6 @@ internal.drupal.ckeditor5.htmlEngine:
+ internal.drupal.ckeditor5:
+   js:
+     js/ckeditor5.js: {}
+-    # Backward-compatibility shim so contributed modules built with
+-    # DllReferencePlugin continue to work without being rebuilt.
+-    # @deprecated in drupal:12.0.0 and is removed from drupal:13.0.0.
+-    js/ckeditor5-dll-shim.js: {}
+   css:
+     theme:
+       css/editor.css: { }
