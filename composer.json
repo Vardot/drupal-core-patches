@@ -28,7 +28,8 @@
     },
     "patches": {
       "drupal/core": {
-        "Issue #3646074: [regression] Enabling a module can fail with \"The database connection is not serializable\" since the old container is reset on rebuild": "https://raw.githubusercontent.com/Vardot/drupal-core-patches/refs/heads/patches/drupal-core--2026-12-13--3646074--mr-18276.patch"
+        "Issue #3646074: [regression] Enabling a module can fail with \"The database connection is not serializable\" since the old container is reset on rebuild": "https://raw.githubusercontent.com/Vardot/drupal-core-patches/refs/heads/patches/drupal-core--2026-12-13--3646074--mr-18276.patch",
+        "Drupal 12: load the CKEditor 5 DLL shim with core/ckeditor5, before the contrib plugins that depend on it": "https://raw.githubusercontent.com/Vardot/drupal-core-patches/refs/heads/patches/drupal-core--2026-12-23--ckeditor5-dll-shim-load-order.patch"
       }
     }
   }

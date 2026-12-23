@@ -6,6 +6,7 @@ Each release lists the commits — merged pull requests and the drupal.org issue
 
 ## [Unreleased]
 
+- task: Add a patch for the Drupal Core on Drupal 12: load the CKEditor 5 DLL shim with `core/ckeditor5`, before the contrib plugins that depend on it ([#106](https://github.com/Vardot/drupal-core-patches/issues/106)). Core ships `ckeditor5-dll-shim.js` in `ckeditor5/internal.drupal.ckeditor5`, so a DLL-built contrib plugin that depends on `core/ckeditor5` only can load first and CKEditor 5 does not start. No Drupal core issue yet.
 - ci: Run the patch-apply job on PHP 8.5, the minimum for Drupal core 12 ([#102](https://github.com/Vardot/drupal-core-patches/issues/102)). It ran on PHP 8.3, which was never noticed while `12.0.x` had no patches.
 - task: Add a patch for the Drupal Core on Issue [#3646074](https://www.drupal.org/i/3646074): [regression] Enabling a module can fail with "The database connection is not serializable" since the old container is reset on rebuild ([#102](https://github.com/Vardot/drupal-core-patches/issues/102)). MR !18276: resets the old container only in the installer again, as in 11.4. Drop once fixed upstream.
 - ci: Fix the "Upload the install log" artifact name on PR runs -- `github.ref_name` resolves to `<PR>/merge` on a pull_request run, and the `/` made `actions/upload-artifact@v4` reject the name and fail the job `if: always()` even when every patch applied cleanly (that is what made #58-#61 report red). PR runs now use `pr-<number>`; branch pushes keep the readable `<branch>` name
